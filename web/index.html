@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telsiz Kayıt Defteri</title>
+<style>
+:root{--ink:#14232b;--mut:#5d6b73;--bg:#eef1ee;--card:#fff;--line:#cfd7d3;--ac:#1f4e78;--hi:#fff2cc}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--ac);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+h1{font-size:20px;margin:0}
+h2{font-size:16px;margin:0 0 4px;color:var(--ac)}
+main{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:16px;padding:16px;max-width:1200px;margin:auto;align-items:start}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}
+input,select,textarea,button{font:inherit}
+input,select,textarea{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--hi);color:var(--ink)}
+input[readonly]{background:#e9ecea}
+button,.btn{display:inline-block;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer;margin:0}
+header button,header .btn{background:transparent;color:#fff;border-color:#8fb0cc}
+button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.dng{color:#a32020;border-color:#d9a3a3}
+.lnk{padding:2px 8px;font-size:13px;margin-top:4px}
+.bt{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.flt{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+@media(max-width:600px){.flt{grid-template-columns:1fr}}
+#cnt{font-weight:600;margin:10px 0 4px}
+.row{padding:10px 8px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover{background:#f4f7f5}
+.cs{font-family:ui-monospace,Consolas,monospace;font-size:17px;color:var(--ac)}
+.sub{color:var(--mut);font-size:13px}
+.sub a{color:var(--ac);margin-right:10px}
+.empty{color:var(--mut);padding:16px 8px}
+#msg{color:#1d6b3a;min-height:1.4em;margin:8px 0 0}
+#msg.err{color:#a32020}
+footer{max-width:1200px;margin:0 auto;padding:0 16px 20px;color:var(--mut);font-size:13px}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Telsiz Kayıt Defteri</h1>
+  <div>
+    <button id="exp" type="button">CSV olarak dışa aktar</button>
+    <label class="btn">CSV'den içe aktar<input id="imp" type="file" accept=".csv,text/csv" hidden></label>
+  </div>
+</header>
+<main>
+  <section>
+    <h2 id="ft">Yeni kayıt</h2>
+    <div id="fields"></div>
+    <div class="bt">
+      <button id="kaydet" class="pri" type="button">Kaydet</button>
+      <button id="temizle" type="button">Temizle</button>
+      <button id="sil" class="dng" type="button" hidden>Sil</button>
+    </div>
+    <p id="msg" role="status"></p>
+  </section>
+  <section>
+    <div class="flt">
+      <input id="q" placeholder="Ara (çağrı işareti, ad, telefon, QTH…)" aria-label="Ara">
+      <select id="fb" aria-label="Bölge"></select>
+      <select id="fi" aria-label="İl"></select>
+    </div>
+    <p id="cnt"></p>
+    <div id="list"></div>
+  </section>
+</main>
+<footer>Kayıtlar yalnızca bu tarayıcıda, bu bilgisayarda saklanır. Tarayıcı verilerini temizlemeden önce ve arada bir CSV yedeği alın.</footer>
+<script>
+const K = "telsizKayit";
+const F = ["cs","ad","il","qth","bolge","tel","mail","tarih","frek","not"];
+const H = ["Çağrı İşareti","Ad Soyad","İl","QTH","Bölge","Telefon","E-posta","Son Görüşme","Frekans / Mod","Not"];
+const IL = "Adana,Adıyaman,Afyonkarahisar,Ağrı,Aksaray,Amasya,Ankara,Antalya,Ardahan,Artvin,Aydın,Balıkesir,Bartın,Batman,Bayburt,Bilecik,Bingöl,Bitlis,Bolu,Burdur,Bursa,Çanakkale,Çankırı,Çorum,Denizli,Diyarbakır,Düzce,Edirne,Elazığ,Erzincan,Erzurum,Eskişehir,Gaziantep,Giresun,Gümüşhane,Hakkâri,Hatay,Iğdır,Isparta,İstanbul,İzmir,Kahramanmaraş,Karabük,Karaman,Kars,Kastamonu,Kayseri,Kilis,Kırıkkale,Kırklareli,Kırşehir,Kocaeli,Konya,Kütahya,Malatya,Manisa,Mardin,Mersin,Muğla,Muş,Nevşehir,Niğde,Ordu,Osmaniye,Rize,Sakarya,Samsun,Şanlıurfa,Siirt,Sinop,Sivas,Şırnak,Tekirdağ,Tokat,Trabzon,Tunceli,Uşak,Van,Yalova,Yozgat,Zonguldak".split(",");
+const BL = ["1","2","3","4","5","6","7","8","9"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const opts = (arr, first) => `<option value="">${first}</option>` + arr.map(x => `<option>${x}</option>`).join("");
+
+let db = [];
+try { db = JSON.parse(localStorage.getItem(K) || "[]"); } catch (e) { db = []; }
+let edit = null;
+
+function persist() {
+  try { localStorage.setItem(K, JSON.stringify(db)); return true; }
+  catch (e) { msg("Kayıt saklanamadı: tarayıcı depolaması kapalı ya da dolu.", true); return false; }
+}
+function msg(t, err) { const m = $("msg"); m.textContent = t; m.className = err ? "err" : ""; }
+const merge = (o, n) => { const r = {}; F.forEach(k => r[k] = n[k] || o[k] || ""); return r; };
+const find = cs => db.findIndex(x => x.cs.toLowerCase() === cs.toLowerCase());
+
+const spec = [["cs","Çağrı İşareti *"],["ad","Ad Soyad"],["il","İl","il"],["qth","QTH (bulunduğu yer)"],["bolge","Bölge","bl"],
+  ["tel","Telefon"],["mail","E-posta"],["tarih","Son Görüşme (gg.aa.yyyy)","d"],["frek","Frekans / Mod (ör. 145.500 FM)"],["not","Not","a"]];
+$("fields").innerHTML = spec.map(([k, l, t]) => {
+  let c;
+  if (t === "il") c = `<select id="f_il">${opts(IL, "(seçilmedi)")}</select>`;
+  else if (t === "bl") c = `<select id="f_bolge">${opts(BL, "(seçilmedi)")}</select>`;
+  else if (t === "a") c = `<textarea id="f_not" rows="3"></textarea>`;
+  else c = `<input id="f_${k}" autocomplete="off">`;
+  if (t === "d") c += `<button type="button" class="lnk" id="bugun">Bugün</button>`;
+  return `<label for="f_${k}">${l}</label>${c}`;
+}).join("");
+$("fb").innerHTML = opts(BL, "Bölge: tümü");
+$("fi").innerHTML = opts(IL, "İl: tümü");
+
+const val = () => { const o = {}; F.forEach(k => o[k] = $("f_" + k).value.trim()); o.cs = o.cs.toUpperCase(); return o; };
+function setForm(c) {
+  F.forEach(k => $("f_" + k).value = c ? (c[k] || "") : "");
+  $("f_cs").readOnly = !!c;
+  edit = c ? c.cs : null;
+  $("kaydet").textContent = c ? "Güncelle" : "Kaydet";
+  $("ft").textContent = c ? "Kaydı düzenle" : "Yeni kayıt";
+  $("sil").hidden = !c;
+  msg("");
+}
+
+$("bugun").onclick = () => { $("f_tarih").value = new Date().toLocaleDateString("tr-TR"); };
+$("temizle").onclick = () => setForm(null);
+$("kaydet").onclick = () => {
+  const c = val();
+  if (!c.cs) { msg("Çağrı işareti boş olamaz.", true); return; }
+  const i = find(c.cs);
+  if (edit) { db[i] = c; }
+  else if (i > -1) {
+    if (!confirm(c.cs + " zaten kayıtlı. Dolu alanlarla güncellensin mi?\nBoş bıraktığınız alanlar eski haliyle kalır.")) return;
+    db[i] = merge(db[i], c);
+  } else db.push(c);
+  if (!persist()) return;
+  setForm(null); render(); msg("Kaydedildi: " + c.cs);
+};
+$("sil").onclick = () => {
+  if (!edit || !confirm(edit + " kaydı silinsin mi? Bu işlem geri alınamaz.")) return;
+  db = db.filter(x => x.cs !== edit);
+  persist(); setForm(null); render();
+};
+
+function render() {
+  const q = $("q").value.trim().toLowerCase(), b = $("fb").value, il = $("fi").value;
+  const r = db.filter(c => (!q || F.map(k => c[k]).join(" ").toLowerCase().includes(q)) && (!b || c.bolge === b) && (!il || c.il === il))
+    .sort((a, z) => a.cs.localeCompare(z.cs));
+  $("cnt").textContent = r.length + " kayıt";
+  $("list").innerHTML = r.length ? r.map(c => {
+    const place = [c.il, c.qth && "QTH: " + c.qth, c.bolge && "Bölge " + c.bolge].filter(Boolean).map(esc).join(" · ");
+    const links = (c.tel ? `<a href="tel:${esc(c.tel)}">${esc(c.tel)}</a>` : "") + (c.mail ? `<a href="mailto:${esc(c.mail)}">${esc(c.mail)}</a>` : "");
+    return `<div class="row" tabindex="0" data-cs="${esc(c.cs)}"><span class="cs">${esc(c.cs)}</span> ${esc(c.ad)}<div class="sub">${place}</div><div class="sub">${links}</div></div>`;
+  }).join("") : `<div class="empty">${db.length ? "Aramanıza uyan kayıt yok." : "Henüz kayıt yok. Soldaki forma ilk kişiyi ekleyin."}</div>`;
+}
+const open = row => { const i = row && find(row.dataset.cs); if (i > -1) { setForm(db[i]); window.scrollTo({top: 0, behavior: "smooth"}); } };
+$("list").onclick = e => { if (!e.target.closest("a")) open(e.target.closest(".row")); };
+$("list").onkeydown = e => { if (e.key === "Enter") open(e.target.closest(".row")); };
+["q", "fb", "fi"].forEach(id => $(id).oninput = render);
+
+/* CSV */
+const qt = s => /[;,"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+$("exp").onclick = () => {
+  const t = "\ufeff" + H.join(";") + "\r\n" + db.map(c => F.map(k => qt(c[k] || "")).join(";")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([t], {type: "text/csv;charset=utf-8"}));
+  a.download = "telsiz_kayit.csv"; a.click();
+};
+function parse(t) {
+  t = t.replace(/^\ufeff/, "");
+  const l = t.split("\n")[0], d = l.split(";").length >= l.split(",").length ? ";" : ",";
+  const R = []; let r = [], c = "", q = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === d) { r.push(c); c = ""; }
+    else if (ch === "\n") { r.push(c); R.push(r); r = []; c = ""; }
+    else if (ch !== "\r") c += ch;
+  }
+  if (c || r.length) { r.push(c); R.push(r); }
+  return R;
+}
+$("imp").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const rows = parse(t).filter(r => r.some(x => x.trim()));
+    if (rows[0] && /ağrı/i.test(rows[0][0])) rows.shift();
+    let a = 0, u = 0;
+    rows.forEach(r => {
+      const c = {}; F.forEach((k, i) => c[k] = (r[i] || "").trim());
+      c.cs = c.cs.toUpperCase(); if (!c.cs) return;
+      const i = find(c.cs);
+      if (i > -1) { db[i] = merge(db[i], c); u++; } else { db.push(c); a++; }
+    });
+    if (persist()) { render(); alert(a + " yeni kayıt, " + u + " güncelleme"); }
+    e.target.value = "";
+  });
+};
+
+setForm(null);
+render();
+</script>
+</body>
+</html>
