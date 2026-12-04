@@ -19,6 +19,12 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/telsiz.jks"
+      - name: Anahtari kontrol et
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          ls -l "$RUNNER_TEMP/telsiz.jks"
+          keytool -list -keystore "$RUNNER_TEMP/telsiz.jks" -storepass "$KEYSTORE_PASSWORD" | head -n 8
       - name: Derle
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/telsiz.jks
