@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Telsiz Kayıt Defteri</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1f4e78">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Telsiz Kayıt">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--ink:#14232b;--mut:#5d6b73;--bg:#eef1ee;--card:#fff;--line:#cfd7d3;--ac:#1f4e78;--hi:#fff2cc}
 *{box-sizing:border-box}
@@ -194,6 +199,15 @@ $("imp").onchange = e => {
 
 setForm(null);
 render();
+</script>
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(() => console.log("Çevrimdışı destek etkin."))
+      .catch(err => console.error("Service Worker hatası:", err));
+  });
+}
 </script>
 </body>
 </html>
