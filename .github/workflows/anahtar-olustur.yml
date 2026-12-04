@@ -1,0 +1,23 @@
+name: Imza anahtari olustur
+on:
+  workflow_dispatch:
+jobs:
+  anahtar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Anahtari uret
+        run: |
+          mkdir out
+          PASS=$(openssl rand -hex 16)
+          keytool -genkeypair -keystore out/telsiz.jks -alias telsiz -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=Telsiz Kayit, O=Telsiz, C=TR"
+          base64 -w 0 out/telsiz.jks > out/telsiz-base64.txt
+          printf "KEYSTORE_PASSWORD=%s\nKEY_ALIAS=telsiz\nKEY_PASSWORD=%s\n" "$PASS" "$PASS" > out/bilgiler.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imza-anahtari
+          path: out/
+          retention-days: 1
