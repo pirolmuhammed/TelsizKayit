@@ -3,6 +3,8 @@
 
     <application
         android:allowBackup="false"
+        android:icon="@drawable/ic_launcher"
+        android:roundIcon="@drawable/ic_launcher"
         android:label="Telsiz Kayıt"
         android:theme="@style/Theme.Telsiz">
         <activity
